@@ -1,0 +1,109 @@
+# ==========================================
+# Secrets & Environment Variables
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ==========================================
+# Python / FastAPI / ML
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local ML & Embedding model caches (FastEmbed / HuggingFace)
+fastembed_cache/
+.cache/
+*.onnx
+*.bin
+*.safetensors
+
+# ==========================================
+# Node / Next.js Frontend
+# ==========================================
+node_modules/
+.next/
+out/
+build/
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.tsbuildinfo
+next-env.d.ts
+
+# ==========================================
+# Databases & Local Storage
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+postgres_data/
+redis_data/
+qdrant_data/
+# Keep directory structure for sample docs, ignore raw local uploads if needed
+backend/data/*.pdf
+!backend/data/.gitkeep
+
+# ==========================================
+# Terraform & Kubernetes (DevOps / Cloud)
+# ==========================================
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+kubeconfig
+*.kubeconfig
+
+# ==========================================
+# IDEs, OS & Logs
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.log
+logs/
