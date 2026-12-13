@@ -1,5 +1,6 @@
 import asyncio
 from sqlalchemy import select
+from app.core.security import hash_password
 from app.db.postgres import AsyncSessionLocal, engine
 from app.models.domain import (
     ApprovalStatusEnum,
@@ -13,46 +14,67 @@ from app.models.domain import (
     User,
 )
 
+DEFAULT_USER_PASSWORD = "AtlasPass123!"
+
 
 async def init_and_seed() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
+    default_hash = hash_password(DEFAULT_USER_PASSWORD)
+
     async with AsyncSessionLocal() as session:
+        # Backfill default bcrypt hash for any existing users missing one
+        all_users = list((await session.scalars(select(User))).all())
+        updated_existing = 0
+        for u in all_users:
+            if not u.password_hash:
+                u.password_hash = default_hash
+                updated_existing += 1
+
         existing_user = await session.scalar(
             select(User).where(User.email == "salma.bennani@example.ma")
         )
         if existing_user is not None:
-            print("Database already seeded. Skipping duplicate inserts.")
+            if updated_existing:
+                await session.commit()
+            print(
+                f"Database already seeded. Backfilled {updated_existing} existing user(s) "
+                f"with default password '{DEFAULT_USER_PASSWORD}'."
+            )
             return
 
         salma = User(
             email="salma.bennani@example.ma",
             full_name="Salma Bennani",
+            password_hash=default_hash,
             role=RoleEnum.CUSTOMER,
             preferred_lang="darija",
         )
         youssef = User(
             email="youssef.elamrani@example.ma",
             full_name="Youssef El Amrani",
+            password_hash=default_hash,
             role=RoleEnum.CUSTOMER,
             preferred_lang="fr",
         )
         claire = User(
             email="claire.dubois@example.com",
             full_name="Claire Dubois",
+            password_hash=default_hash,
             role=RoleEnum.CUSTOMER,
             preferred_lang="en",
         )
         admin_user = User(
             email="ops.admin@atlas-store.ma",
             full_name="Mehdi Tazi (Ops Lead)",
+            password_hash=default_hash,
             role=RoleEnum.ADMIN,
             preferred_lang="en",
         )
 
         session.add_all([salma, youssef, claire, admin_user])
-        await session.flush()  # Populate user IDs
+        await session.flush()
 
         orders = [
             Order(
@@ -127,13 +149,15 @@ async def init_and_seed() -> None:
                 actor_id="system",
                 action="db_seed_completed",
                 target_resource="all_tables",
-                details="Seeded 4 users, 5 orders, 1 ticket, and 1 pending refund approval.",
+                details="Seeded 4 users (with bcrypt password), 5 orders, 1 ticket, and 1 pending refund approval.",
             ),
         ]
         session.add_all(audit_entries)
 
         await session.commit()
-        print("Tables created and production seed data inserted successfully.")
+        print(
+            f"Tables created and seed data inserted. Default password for all seeded users: {DEFAULT_USER_PASSWORD}"
+        )
 
 
 if __name__ == "__main__":

@@ -25,6 +25,10 @@ class ApprovalStatusEnum(str, enum.Enum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+    
+class MessageSenderEnum(str, enum.Enum):
+    USER = "user"
+    ASSISTANT = "assistant"
 
 
 class User(Base):
@@ -33,6 +37,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[RoleEnum] = mapped_column(Enum(RoleEnum), default=RoleEnum.CUSTOMER)
     preferred_lang: Mapped[str] = mapped_column(String(16), default="darija")  # en | fr | darija
     created_at: Mapped[datetime] = mapped_column(
@@ -106,4 +111,25 @@ class AuditLog(Base):
     details: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    
+    
+
+
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(String(64), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    sender: Mapped[MessageSenderEnum] = mapped_column(Enum(MessageSenderEnum), index=True)
+    content: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(String(16), nullable=True)  # en | fr | darija
+    intent: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    action_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pending_approval_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    escalated_to_human: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
     )
