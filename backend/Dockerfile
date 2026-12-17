@@ -19,6 +19,10 @@ COPY --from=builder /install /usr/local
 COPY ./app /app/app
 
 RUN chown -R appuser:appuser /app
+RUN mkdir -p /app/.cache/huggingface && chown -R appuser:appuser /app/.cache
+ENV HF_HOME=/app/.cache/huggingface
+ENV FASTEMBED_CACHE_PATH=/app/.cache/fastembed
+RUN mkdir -p /app/.cache/fastembed && chown -R appuser:appuser /app/.cache
 USER appuser
 
 EXPOSE 8000

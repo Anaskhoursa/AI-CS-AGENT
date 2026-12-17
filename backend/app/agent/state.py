@@ -1,4 +1,6 @@
+# backend/app/agent/state.py
 from typing import Literal, TypedDict
+
 
 IntentName = Literal[
     "general_info",
@@ -16,7 +18,7 @@ class IntentDecision(TypedDict):
     resolution_type: Literal["return", "refund", "both", "none"]
     language: Literal["en", "fr", "darija"]
     confidence: float
-    order_code: str | None
+    order_code: str
     summary: str
 
 

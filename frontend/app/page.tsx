@@ -1,21 +1,22 @@
-'use client';
-import { useEffect, useState } from 'react';
+"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { getToken, isAdmin } from "@/lib/api";
 
 export default function Home() {
-  const [health, setHealth] = useState<string>('checking...');
+  const router = useRouter();
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/health`)
-      .then((r) => r.json())
-      .then((d) => setHealth(`backend: ${d.status} (${d.env})`))
-      .catch(() => setHealth('backend: unreachable'));
-  }, []);
+    if (!getToken()) {
+      router.replace("/login");
+      return;
+    }
+    router.replace(isAdmin() ? "/admin" : "/chat");
+  }, [router]);
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-semibold">AI Customer Support Agent</h1>
-      <p className="text-gray-600">Phase 0 — foundation online</p>
-      <code className="bg-white border rounded px-3 py-1 text-sm">{health}</code>
-    </main>
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full spinner" />
+    </div>
   );
 }

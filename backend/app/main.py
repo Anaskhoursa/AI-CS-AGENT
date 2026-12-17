@@ -14,6 +14,18 @@ from app.schemas.chat import ChatMessageOut, ConversationSummaryOut
 from app.api.rate_limit import rate_limit_chat
 
 app = FastAPI(title="Atlas E-Commerce Support Agent API", version="0.6.0")
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(auth_router)
 app.include_router(admin_router)
 support_graph = build_support_graph()
