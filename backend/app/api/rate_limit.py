@@ -1,5 +1,6 @@
-from fastapi import Depends, HTTPException, Request, status
 import redis.asyncio as aioredis
+from fastapi import Depends, HTTPException, Request, status
+
 from app.api.deps import TokenClaims, get_current_user
 from app.db.redis import get_redis_client
 

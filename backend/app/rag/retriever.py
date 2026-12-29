@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from qdrant_client import models
+
 from backend.app.rag.qdrant_rag import HybridQdrantStore
+from qdrant_client import models
 
 
 @dataclass

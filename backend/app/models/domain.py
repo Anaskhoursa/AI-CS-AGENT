@@ -1,6 +1,7 @@
 # backend/app/models/domain.py
 import enum
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy import DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -25,7 +26,8 @@ class ApprovalStatusEnum(str, enum.Enum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
-    
+
+
 class MessageSenderEnum(str, enum.Enum):
     USER = "user"
     ASSISTANT = "assistant"
@@ -41,7 +43,7 @@ class User(Base):
     role: Mapped[RoleEnum] = mapped_column(Enum(RoleEnum), default=RoleEnum.CUSTOMER)
     preferred_lang: Mapped[str] = mapped_column(String(16), default="darija")  # en | fr | darija
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     orders: Mapped[list["Order"]] = relationship(back_populates="user")
@@ -61,7 +63,7 @@ class Order(Base):
     )
     city: Mapped[str] = mapped_column(String(100), default="Casablanca")
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     user: Mapped["User"] = relationship(back_populates="orders")
@@ -78,7 +80,7 @@ class Ticket(Base):
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="open")
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     user: Mapped["User"] = relationship(back_populates="tickets")
@@ -97,7 +99,7 @@ class RefundApproval(Base):
     )
     reviewed_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
 
@@ -110,11 +112,8 @@ class AuditLog(Base):
     target_resource: Mapped[str] = mapped_column(String(128))
     details: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
-    
-    
-
 
 
 class Message(Base):
@@ -131,5 +130,5 @@ class Message(Base):
     pending_approval_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     escalated_to_human: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )

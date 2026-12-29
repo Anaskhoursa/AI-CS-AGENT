@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.rate_limit import rate_limit_login
 from app.core.config import settings
 from app.core.security import create_access_token, verify_password
 from app.db.postgres import get_db_session
 from app.models.domain import AuditLog, User
-from app.api.rate_limit import rate_limit_login
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -26,7 +27,11 @@ class LoginResponse(BaseModel):
 
 
 @router.post("/login", response_model=LoginResponse)
-async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db_session), _: None = Depends(rate_limit_login)):
+async def login(
+    payload: LoginRequest,
+    db: AsyncSession = Depends(get_db_session),
+    _: None = Depends(rate_limit_login),
+):
     normalized_username = payload.username.strip().lower()
     user = await db.scalar(select(User).where(User.email == normalized_username))
 

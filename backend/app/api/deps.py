@@ -1,7 +1,9 @@
 from dataclasses import dataclass
+
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-import jwt
+
 from app.core.security import decode_access_token
 
 bearer_scheme = HTTPBearer(auto_error=True)

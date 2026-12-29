@@ -1,5 +1,7 @@
 import asyncio
+
 from sqlalchemy import select
+
 from app.core.security import hash_password
 from app.db.postgres import AsyncSessionLocal, engine
 from app.models.domain import (

@@ -2,6 +2,7 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
+
 from app.core.config import settings
 from app.rag.qdrant_rag import RetrievedEvidence
 

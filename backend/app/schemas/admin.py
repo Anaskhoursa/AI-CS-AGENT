@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+
 from app.models.domain import ApprovalStatusEnum, OrderStatusEnum
 
 

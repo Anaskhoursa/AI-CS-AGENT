@@ -1,10 +1,11 @@
 # backend/app/agent/graph.py
 from langgraph.graph import END, StateGraph
+
 from app.agent.nodes import (
     classify_intent,
     create_ticket_node,
-    generate_final_response,
     general_info_node,
+    generate_final_response,
     greeting_smalltalk_node,
     human_escalation_node,
     order_tracking_node,

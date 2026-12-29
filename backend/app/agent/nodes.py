@@ -1,9 +1,12 @@
+import logging
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
-from datetime import datetime, timezone, timedelta
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
-from sqlalchemy import desc, select, and_
+from sqlalchemy import and_, desc, select
 from sqlalchemy.exc import IntegrityError
+
 from app.agent.state import AgentState, IntentDecision
 from app.core.config import settings
 from app.db.postgres import AsyncSessionLocal
@@ -17,7 +20,6 @@ from app.models.domain import (
 )
 from app.rag.generator import generate_cited_answer
 from app.rag.qdrant_rag import QdrantHybridRAG
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,7 @@ def _qdrant_reachable() -> bool:
     """Lightweight liveness probe for Qdrant."""
     try:
         import urllib.request
+
         with urllib.request.urlopen(f"{settings.QDRANT_URL}/healthz", timeout=2) as r:
             return r.status == 200
     except Exception:
@@ -106,6 +109,7 @@ def _correlation_id(state: AgentState) -> str:
     """Derive a short correlation ID from the state for traceability."""
     # Use user_id + first 8 chars of message hash for deterministic correlation
     import hashlib
+
     raw = f"{state.get('user_id')}:{state.get('message', '')[:80]}"
     return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
@@ -140,11 +144,9 @@ async def _find_authorized_order(
     return latest_order, None
 
 
-async def _check_duplicate_ticket(
-    session, user_id: int, message: str
-) -> Ticket | None:
+async def _check_duplicate_ticket(session, user_id: int, message: str) -> Ticket | None:
     """Return an existing ticket if the same user submitted similar text recently."""
-    cutoff = datetime.now(timezone.utc) - timedelta(seconds=TICKET_DEDUP_WINDOW_SECONDS)
+    cutoff = datetime.now(UTC) - timedelta(seconds=TICKET_DEDUP_WINDOW_SECONDS)
     return await session.scalar(
         select(Ticket)
         .where(
@@ -173,12 +175,13 @@ async def classify_intent(state: AgentState) -> dict:
         "- unknown_unsupported: off-topic, unsupported, or unauthorized actions.\n\n"
         "Set resolution_type to 'return', 'refund', 'both' when intent is return_refund_request; else 'none'.\n"
         "Detect language as 'en', 'fr', or 'darija' (Moroccan Darija in Latin/Arabizi or Arabic script).\n"
-        "Extract order_code (e.g. ORD-1001) if present. If no order code is mentioned, return an empty string \"\" (never null)."
+        'Extract order_code (e.g. ORD-1001) if present. If no order code is mentioned, return an empty string "" (never null).'
     )
     decision: IntentDecision = await llm.ainvoke(
         [SystemMessage(content=system_prompt), HumanMessage(content=state["message"])]
     )
     return {"intent_decision": decision}
+
 
 async def greeting_smalltalk_node(state: AgentState) -> dict:
     """
@@ -194,30 +197,6 @@ async def greeting_smalltalk_node(state: AgentState) -> dict:
         "action_status": "smalltalk",
     }
 
-
-async def general_info_node(state: AgentState) -> dict:
-    lang = (state.get("intent_decision") or {}).get("language", "en")
-    rag_text, citations, rag_ok = await _run_rrf_rag(state["message"], language=lang, top_k=4)
-    async with AsyncSessionLocal() as session:
-        await _write_audit_log(
-            session,
-            actor_id=f"user:{state['user_id']}",
-            action="general_info_rag",
-            target_resource="company_kb",
-            details=f"Answered general policy question in lang={lang}. rag_ok={rag_ok}.",
-        )
-        await session.commit()
-
-    return {
-        "rag_context": rag_text,
-        "citations": citations,
-        "tool_output": (
-            "Queried Qdrant hybrid RRF knowledge base."
-            if rag_ok
-            else "RAG pipeline unavailable; answered without KB evidence."
-        ),
-        "action_status": "answered_from_kb" if rag_ok else "rag_unavailable",
-    }
 
 async def general_info_node(state: AgentState) -> dict:
     lang = (state.get("intent_decision") or {}).get("language", "en")
@@ -494,9 +473,7 @@ async def product_complaint_node(state: AgentState) -> dict:
     async with AsyncSessionLocal() as session:
         try:
             # Deduplication check
-            existing = await _check_duplicate_ticket(
-                session, state["user_id"], state["message"]
-            )
+            existing = await _check_duplicate_ticket(session, state["user_id"], state["message"])
             if existing is not None:
                 await _write_audit_log(
                     session,
@@ -521,9 +498,7 @@ async def product_complaint_node(state: AgentState) -> dict:
                 session, state["user_id"], state["user_role"], order_code
             )
             resolved_order_code = (
-                order.order_code
-                if order
-                else (order_code.upper() if order_code else None)
+                order.order_code if order else (order_code.upper() if order_code else None)
             )
 
             ticket = Ticket(
@@ -540,10 +515,7 @@ async def product_complaint_node(state: AgentState) -> dict:
                 actor_id=f"user:{state['user_id']}",
                 action="complaint_ticket_created",
                 target_resource=ticket_code,
-                details=(
-                    f"Order={resolved_order_code}, "
-                    f"summary={decision.get('summary', '')}"
-                ),
+                details=(f"Order={resolved_order_code}, summary={decision.get('summary', '')}"),
                 correlation_id=corr,
             )
             await session.commit()
@@ -561,8 +533,7 @@ async def product_complaint_node(state: AgentState) -> dict:
         "rag_context": rag_text,
         "citations": citations,
         "tool_output": (
-            f"Opened complaint ticket {ticket_code} "
-            f"(order={resolved_order_code}, status=open)."
+            f"Opened complaint ticket {ticket_code} (order={resolved_order_code}, status=open)."
         ),
         "action_status": "complaint_ticket_created",
     }
@@ -576,9 +547,7 @@ async def create_ticket_node(state: AgentState) -> dict:
 
     async with AsyncSessionLocal() as session:
         try:
-            existing = await _check_duplicate_ticket(
-                session, state["user_id"], state["message"]
-            )
+            existing = await _check_duplicate_ticket(session, state["user_id"], state["message"])
             if existing is not None:
                 await _write_audit_log(
                     session,
@@ -603,9 +572,7 @@ async def create_ticket_node(state: AgentState) -> dict:
                 session, state["user_id"], state["user_role"], order_code
             )
             resolved_order = (
-                order.order_code
-                if order
-                else (order_code.upper() if order_code else None)
+                order.order_code if order else (order_code.upper() if order_code else None)
             )
 
             ticket = Ticket(
@@ -640,8 +607,7 @@ async def create_ticket_node(state: AgentState) -> dict:
         "rag_context": None,
         "citations": [],
         "tool_output": (
-            f"Created support ticket {ticket_code} "
-            f"(order={resolved_order}, status=open)."
+            f"Created support ticket {ticket_code} (order={resolved_order}, status=open)."
         ),
         "action_status": "ticket_created",
     }
@@ -750,7 +716,5 @@ async def generate_final_response(state: AgentState) -> dict:
         f"Escalated to human: {state.get('escalated_to_human')}"
     )
 
-    reply = await llm.ainvoke(
-        [SystemMessage(content=system_prompt), HumanMessage(content=payload)]
-    )
+    reply = await llm.ainvoke([SystemMessage(content=system_prompt), HumanMessage(content=payload)])
     return {"final_response": reply.content}

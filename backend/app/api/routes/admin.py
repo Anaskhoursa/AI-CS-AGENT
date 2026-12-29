@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import desc, select, func, and_
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.api.deps import TokenClaims, require_admin
 from app.db.postgres import get_db_session
 from app.models.domain import (
@@ -72,9 +73,7 @@ async def decide_approval(
 ):
     # Lock the row to prevent concurrent decisions (optimistic concurrency)
     approval = await db.scalar(
-        select(RefundApproval)
-        .where(RefundApproval.id == approval_id)
-        .with_for_update()
+        select(RefundApproval).where(RefundApproval.id == approval_id).with_for_update()
     )
     if approval is None:
         raise HTTPException(
@@ -85,7 +84,7 @@ async def decide_approval(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Approval #{approval_id} is already {approval.status.value}. "
-                   f"Cannot decide on a non-pending approval.",
+            f"Cannot decide on a non-pending approval.",
         )
 
     actor_id = current_user.username
@@ -93,9 +92,7 @@ async def decide_approval(
     approval.reviewed_by = reviewer
 
     order = await db.scalar(
-        select(Order)
-        .where(Order.order_code == approval.order_code)
-        .with_for_update()
+        select(Order).where(Order.order_code == approval.order_code).with_for_update()
     )
     resulting_order_status: OrderStatusEnum | None = order.status if order else None
 
@@ -123,10 +120,7 @@ async def decide_approval(
                 f"Note: {payload.note or 'N/A'}"
             ),
         )
-        msg = (
-            f"Approval #{approval.id} approved and order "
-            f"{approval.order_code} marked refunded."
-        )
+        msg = f"Approval #{approval.id} approved and order {approval.order_code} marked refunded."
     else:
         approval.status = ApprovalStatusEnum.REJECTED
         await _log_audit(
@@ -134,10 +128,7 @@ async def decide_approval(
             actor_id=actor_id,
             action="refund_approval_rejected",
             target_resource=f"approval:{approval.id}/order:{approval.order_code}",
-            details=(
-                f"Reviewer={reviewer}; rejected request. "
-                f"Note: {payload.note or 'N/A'}"
-            ),
+            details=(f"Reviewer={reviewer}; rejected request. Note: {payload.note or 'N/A'}"),
         )
         msg = f"Approval #{approval.id} rejected."
 
@@ -175,25 +166,23 @@ async def bulk_decide_approvals(
 
     for aid in payload.approval_ids:
         approval = await db.scalar(
-            select(RefundApproval)
-            .where(RefundApproval.id == aid)
-            .with_for_update()
+            select(RefundApproval).where(RefundApproval.id == aid).with_for_update()
         )
         if approval is None:
             errors.append({"approval_id": aid, "error": "not_found"})
             continue
         if approval.status != ApprovalStatusEnum.PENDING:
-            errors.append({
-                "approval_id": aid,
-                "error": f"already_{approval.status.value}",
-            })
+            errors.append(
+                {
+                    "approval_id": aid,
+                    "error": f"already_{approval.status.value}",
+                }
+            )
             continue
 
         approval.reviewed_by = payload.reviewed_by or actor_id
         order = await db.scalar(
-            select(Order)
-            .where(Order.order_code == approval.order_code)
-            .with_for_update()
+            select(Order).where(Order.order_code == approval.order_code).with_for_update()
         )
         resulting_order_status = order.status if order else None
 
@@ -270,9 +259,7 @@ async def update_ticket(
     actor_id = current_user.username
     normalized = ticket_code.strip().upper()
     ticket = await db.scalar(
-        select(Ticket)
-        .where(Ticket.ticket_code == normalized)
-        .with_for_update()
+        select(Ticket).where(Ticket.ticket_code == normalized).with_for_update()
     )
     if ticket is None:
         raise HTTPException(
@@ -284,8 +271,7 @@ async def update_ticket(
     ticket.status = payload.status
     if payload.resolution_note:
         ticket.description = (
-            f"{ticket.description}\n"
-            f"[Admin Note - {actor_id}]: {payload.resolution_note}"
+            f"{ticket.description}\n[Admin Note - {actor_id}]: {payload.resolution_note}"
         )
 
     await _log_audit(
@@ -294,8 +280,7 @@ async def update_ticket(
         action="ticket_updated",
         target_resource=ticket.ticket_code,
         details=(
-            f"Status {old_status} -> {payload.status}. "
-            f"Note: {payload.resolution_note or 'N/A'}"
+            f"Status {old_status} -> {payload.status}. Note: {payload.resolution_note or 'N/A'}"
         ),
     )
     await db.commit()
@@ -331,11 +316,7 @@ async def update_order(
 ):
     actor_id = current_user.username
     normalized = order_code.strip().upper()
-    order = await db.scalar(
-        select(Order)
-        .where(Order.order_code == normalized)
-        .with_for_update()
-    )
+    order = await db.scalar(select(Order).where(Order.order_code == normalized).with_for_update())
     if order is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -345,10 +326,7 @@ async def update_order(
     changes: list[str] = []
     if payload.status is not None and payload.status != order.status:
         # Guard: cannot un-refund a refunded order
-        if (
-            order.status == OrderStatusEnum.REFUNDED
-            and payload.status != OrderStatusEnum.REFUNDED
-        ):
+        if order.status == OrderStatusEnum.REFUNDED and payload.status != OrderStatusEnum.REFUNDED:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
@@ -415,9 +393,7 @@ async def admin_stats(
         )
     )
     open_tickets = await db.scalar(
-        select(func.count(Ticket.id)).where(
-            Ticket.status.in_(["open", "in_progress", "escalated"])
-        )
+        select(func.count(Ticket.id)).where(Ticket.status.in_(["open", "in_progress", "escalated"]))
     )
     total_orders = await db.scalar(select(func.count(Order.id)))
 

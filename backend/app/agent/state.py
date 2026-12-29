@@ -1,7 +1,6 @@
 # backend/app/agent/state.py
 from typing import Literal, TypedDict
 
-
 IntentName = Literal[
     "greeting_smalltalk",
     "general_info",

@@ -1,7 +1,7 @@
 # backend/app/rag/qdrant_rag.py
+import logging
 from collections import defaultdict
 from dataclasses import dataclass
-import logging
 
 from fastembed import SparseTextEmbedding, TextEmbedding
 from fastembed.common.model_description import ModelSource, PoolingType
@@ -76,7 +76,9 @@ class QdrantHybridRAG:
     def ensure_collection(self) -> None:
         if self.client.collection_exists(self.collection_name):
             return
-        logger.info("Creating Qdrant collection '%s' (dim=%d)", self.collection_name, self.dense_dim)
+        logger.info(
+            "Creating Qdrant collection '%s' (dim=%d)", self.collection_name, self.dense_dim
+        )
         self.client.create_collection(
             collection_name=self.collection_name,
             vectors_config={
