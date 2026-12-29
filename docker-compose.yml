@@ -51,10 +51,16 @@ services:
     container_name: support_backend
     env_file:
       - .env
+    environment:
+      HF_HOME: /app/.cache/huggingface
+      FASTEMBED_CACHE_PATH: /app/.cache/fastembed
     ports:
       - "8000:8000"
     volumes:
       - ./backend/app:/app/app
+      - ./backend/data:/app/data
+      - ./backend/scripts:/app/scripts
+      - hf_cache:/app/.cache
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,3 +85,4 @@ volumes:
   postgres_data:
   redis_data:
   qdrant_data:
+  hf_cache:

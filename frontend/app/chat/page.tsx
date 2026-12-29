@@ -85,7 +85,6 @@ function ChatWorkspace() {
     setInput("");
     setSending(true);
 
-    // Optimistic user message
     const optimistic: ChatMessage = {
       id: -Date.now(),
       conversation_id: activeConv || "pending",
@@ -108,14 +107,11 @@ function ChatWorkspace() {
         ...prev,
         [res.assistant_message_id]: res.citations || [],
       }));
-
-      // Replace optimistic with real IDs by refetching history (clean & reliable)
       const history = await getChatHistory(res.conversation_id);
       setMessages(history);
       refreshConversations();
     } catch (e: any) {
       setError(e?.message || "Failed to send message");
-      // Remove optimistic message on failure
       setMessages((m) => m.filter((x) => x.id !== optimistic.id));
     } finally {
       setSending(false);
@@ -131,7 +127,6 @@ function ChatWorkspace() {
 
   return (
     <div className="h-[calc(100vh-3.5rem)] flex overflow-hidden">
-      {/* Sidebar (desktop) */}
       <div className="hidden md:block h-full">
         <ConversationSidebar
           conversations={conversations}
@@ -142,14 +137,13 @@ function ChatWorkspace() {
         />
       </div>
 
-      {/* Sidebar (mobile drawer) */}
       {sidebarOpen && (
         <>
           <div
             className="fixed inset-0 bg-black/40 z-40 md:hidden"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="fixed left-0 top-14 bottom-0 z-50 md:hidden animate-slide-in">
+          <div className="fixed left-0 top-14 bottom-0 z-50 md:hidden">
             <ConversationSidebar
               conversations={conversations}
               activeId={activeConv}
@@ -161,14 +155,13 @@ function ChatWorkspace() {
         </>
       )}
 
-      {/* Main chat area */}
       <div className="flex-1 flex flex-col min-w-0">
         <div className="md:hidden px-3 py-2 border-b border-[var(--border)] bg-[var(--surface)]">
           <button
             onClick={() => setSidebarOpen(true)}
             className="btn-secondary text-xs"
           >
-            ☰ Conversations
+            Conversations
           </button>
         </div>
 
@@ -178,21 +171,18 @@ function ChatWorkspace() {
         >
           {loadingHistory && (
             <div className="flex justify-center py-8">
-              <div className="w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full spinner" />
+              <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full spinner" />
             </div>
           )}
 
           {!loadingHistory && messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center px-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--accent)] to-purple-500 flex items-center justify-center text-3xl mb-4 shadow-lg">
-                💬
-              </div>
-              <h2 className="text-xl font-semibold text-[var(--text)]">
-                How can I help you today?
+              <h2 className="text-lg font-semibold text-[var(--text)]">
+                Start a conversation
               </h2>
               <p className="text-sm text-[var(--text-muted)] mt-2 max-w-md">
-                Ask about orders, returns, refunds, shipping policies, or
-                escalate to a human agent. I speak English, French, and Darija.
+                Ask about orders, returns, refunds, shipping, or request a human
+                agent. English, French, and Darija supported.
               </p>
               <div className="flex flex-wrap gap-2 justify-center mt-6">
                 {[
@@ -204,7 +194,7 @@ function ChatWorkspace() {
                   <button
                     key={s}
                     onClick={() => setInput(s)}
-                    className="text-xs px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/40 transition-all"
+                    className="text-xs px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text-muted)] transition-colors"
                   >
                     {s}
                   </button>
@@ -228,7 +218,7 @@ function ChatWorkspace() {
         </div>
 
         {error && (
-          <div className="mx-4 md:mx-8 mb-2 p-3 rounded-lg bg-[var(--danger-soft)] text-[var(--danger)] text-sm">
+          <div className="mx-4 md:mx-8 mb-2 p-3 rounded-md bg-[var(--danger-soft)] text-[var(--danger)] text-sm">
             {error}
           </div>
         )}
@@ -240,7 +230,7 @@ function ChatWorkspace() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type your message… (Shift+Enter for new line)"
+              placeholder="Type a message… (Shift+Enter for new line)"
               rows={1}
               className="input resize-none max-h-32"
               style={{ height: "auto" }}
@@ -258,9 +248,9 @@ function ChatWorkspace() {
               title="Send"
             >
               {sending ? (
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full spinner" />
+                <span className="w-4 h-4 border-2 border-[var(--surface)] border-t-transparent rounded-full spinner" />
               ) : (
-                <span>➤</span>
+                <span>Send</span>
               )}
             </button>
           </div>

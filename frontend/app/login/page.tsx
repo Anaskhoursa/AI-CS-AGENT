@@ -28,105 +28,92 @@ function LoginForm() {
     }
   };
 
-  const quickFill = (u: string) => {
-    setUsername(u);
-    setPassword("AtlasPass123!");
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[var(--bg)] via-[var(--accent-soft)]/30 to-[var(--bg)]">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[var(--accent)] to-purple-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg mb-4">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)]">
+      <div className="w-full max-w-sm">
+        <div className="mb-8">
+          <div className="w-10 h-10 rounded-lg bg-[var(--accent)] flex items-center justify-center text-[var(--surface)] font-semibold text-lg mb-4">
             A
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)]">
+          <h1 className="text-xl font-semibold text-[var(--text)]">
             Atlas Support
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            AI Customer Support & Operations
+            Sign in to continue
           </p>
         </div>
 
-        <div className="card p-6 shadow-[var(--shadow-lg)]">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-[var(--text)]">
-                Email
-              </label>
-              <input
-                type="email"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="input"
-                placeholder="you@example.ma"
-                required
-                autoFocus
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-[var(--text)]">
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="input"
-                placeholder="••••••••"
-                required
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-[var(--text)] mb-1.5">
+              Email
+            </label>
+            <input
+              type="email"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="input"
+              placeholder="you@example.com"
+              autoComplete="username"
+              required
+            />
+          </div>
 
-            {error && (
-              <div className="p-3 rounded-lg bg-[var(--danger-soft)] text-[var(--danger)] text-sm animate-fade-in">
-                {error}
-              </div>
+          <div>
+            <label className="block text-sm font-medium text-[var(--text)] mb-1.5">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input"
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-md bg-[var(--danger-soft)] text-[var(--danger)] text-sm">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary w-full"
+          >
+            {loading ? (
+              <span className="w-4 h-4 border-2 border-[var(--surface)] border-t-transparent rounded-full spinner" />
+            ) : (
+              "Sign in"
             )}
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full"
-            >
-              {loading ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full spinner" />
-                  Signing in…
-                </>
-              ) : (
-                "Sign in"
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-5 border-t border-[var(--border)]">
-            <p className="text-xs text-[var(--text-muted)] mb-2.5 text-center">
-              Demo accounts (password: <code className="px-1.5 py-0.5 rounded bg-[var(--surface-2)]">AtlasPass123!</code>)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
+        <div className="mt-6 pt-6 border-t border-[var(--border)]">
+          <p className="text-xs text-[var(--text-muted)] mb-2">
+            Demo accounts (password: AtlasPass123!)
+          </p>
+          <div className="space-y-1">
+            {[
+              { label: "Customer", email: "salma.bennani@example.ma" },
+              { label: "Admin", email: "ops.admin@atlas-store.ma" },
+            ].map((acc) => (
               <button
+                key={acc.email}
                 type="button"
-                onClick={() => quickFill("salma.bennani@example.ma")}
-                className="text-xs px-3 py-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] transition-colors text-[var(--text)]"
+                onClick={() => {
+                  setUsername(acc.email);
+                  setPassword("AtlasPass123!");
+                }}
+                className="w-full text-left text-xs px-2 py-1.5 rounded text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] transition-colors"
               >
-                Customer (Darija)
+                <span className="font-medium">{acc.label}:</span> {acc.email}
               </button>
-              <button
-                type="button"
-                onClick={() => quickFill("claire.dubois@example.com")}
-                className="text-xs px-3 py-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] transition-colors text-[var(--text)]"
-              >
-                Customer (EN)
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFill("ops.admin@atlas-store.ma")}
-                className="text-xs px-3 py-2 rounded-lg bg-[var(--accent-soft)] hover:opacity-80 transition-opacity text-[var(--accent)] font-medium col-span-2"
-              >
-                Admin (Ops Lead)
-              </button>
-            </div>
+            ))}
           </div>
         </div>
       </div>
@@ -136,7 +123,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
+    <Suspense fallback={null}>
       <LoginForm />
     </Suspense>
   );

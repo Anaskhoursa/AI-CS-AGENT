@@ -29,6 +29,21 @@ class ApprovalDecisionOut(BaseModel):
     message: str
 
 
+class BulkApprovalDecisionIn(BaseModel):
+    approval_ids: list[int] = Field(..., min_length=1, max_length=50)
+    decision: Literal["approve", "reject"]
+    reviewed_by: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class BulkApprovalDecisionOut(BaseModel):
+    processed: list[ApprovalDecisionOut]
+    errors: list[dict]
+    total_requested: int
+    total_succeeded: int
+    total_failed: int
+
+
 class TicketOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

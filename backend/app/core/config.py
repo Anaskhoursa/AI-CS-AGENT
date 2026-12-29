@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     ENVIRONMENT: str = "development"
+    LOG_LEVEL: str = "INFO"  # was missing; logging.py reads settings.log_level
     SECRET_KEY: str = "dev-secret-change-in-prod"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
@@ -27,6 +28,10 @@ class Settings(BaseSettings):
     # Qdrant
     QDRANT_URL: str = "http://qdrant:6333"
     QDRANT_COLLECTION: str = "company_kb"
+
+    @property
+    def log_level(self) -> str:
+        return self.LOG_LEVEL
 
 
 settings = Settings()

@@ -3,6 +3,7 @@ from typing import Literal, TypedDict
 
 
 IntentName = Literal[
+    "greeting_smalltalk",
     "general_info",
     "order_tracking",
     "return_refund_request",

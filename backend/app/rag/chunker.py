@@ -19,18 +19,31 @@ POLICY_HEADER_RE = re.compile(
     re.IGNORECASE,
 )
 
+NUMBERED_HEADING_RE = re.compile(r"^(\d+(\.\d+)*)\s+[A-Z][A-Za-z\s,&/-]{2,60}$")
+
 
 def _detect_heading(line: str) -> str | None:
     stripped = line.strip()
     if not stripped or len(stripped) > 120:
         return None
+
+    # A real heading should NOT end with sentence punctuation.
+    # This prevents policy sentences written in ALL CAPS from being
+    # mistaken for headings and stripped out of the chunk body.
+    if stripped[-1] in ".!?;:":
+        return None
+
     if POLICY_HEADER_RE.match(stripped):
         return stripped
-    # All-caps short lines or numbered headings like "1.1 Modification" or "Refunds (if applicable)"
-    if stripped.isupper() and len(stripped.split()) >= 2:
+
+    # Conservative ALL-CAPS detection: 2-8 words, no lowercase letters,
+    # no digits-only line, no terminal punctuation (already checked above).
+    if stripped.isupper() and 2 <= len(stripped.split()) <= 8:
         return stripped.title()
-    if re.match(r"^(\d+(\.\d+)*)\s+[A-Z][A-Za-z\s,&/-]{2,60}$", stripped):
+
+    if NUMBERED_HEADING_RE.match(stripped):
         return stripped
+
     return None
 
 
@@ -71,8 +84,16 @@ def chunk_policy_pdf(
                     buffer = ""
 
                 current_heading = detected
-                if any(k in detected.upper() for k in ("PRIVACY", "REFUND", "RETURN", "SHIPPING", "TERMS")):
+                if any(
+                    k in detected.upper()
+                    for k in ("PRIVACY", "REFUND", "RETURN", "SHIPPING", "TERMS")
+                ):
                     current_policy = detected
+
+                # IMPORTANT: keep the heading line in the buffer so the
+                # chunk text still carries it. Discarding it caused policy
+                # rules written in ALL CAPS to disappear from the chunks.
+                buffer = line
                 continue
 
             candidate = f"{buffer} {line}".strip() if buffer else line

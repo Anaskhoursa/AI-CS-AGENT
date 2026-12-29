@@ -26,19 +26,22 @@ class GroundedRAGAnswer(BaseModel):
     )
 
 
-def generate_cited_answer(
+def _no_evidence_message(language: str) -> str:
+    return {
+        "en": "I could not find relevant information in the company policy documents to answer this question.",
+        "fr": "Je n'ai pas trouvé d'informations pertinentes dans les documents de politique de l'entreprise pour répondre à cette question.",
+        "darija": "Ma lqitch chi ma3louma f wata2iq dyal siyasat charika katjaweb 3la had sou2al.",
+    }.get(language, "I could not find relevant policy documentation to answer this.")
+
+
+async def generate_cited_answer(
     question: str,
     evidence: list[RetrievedEvidence],
     language: str = "en",
 ) -> GroundedRAGAnswer:
     if not evidence:
-        no_ev_msg = {
-            "en": "I could not find relevant information in the company policy documents to answer this question.",
-            "fr": "Je n'ai pas trouvé d'informations pertinentes dans les documents de politique de l'entreprise pour répondre à cette question.",
-            "darija": "Ma lqitch chi ma3louma f wata2iq dyal siyasat charika katjaweb 3la had sou2al.",
-        }.get(language, "I could not find relevant policy documentation to answer this.")
         return GroundedRAGAnswer(
-            answer=no_ev_msg,
+            answer=_no_evidence_message(language),
             has_sufficient_evidence=False,
             citations=[],
         )
@@ -65,7 +68,7 @@ def generate_cited_answer(
         "3. Populate `citations` with metadata only for the [SRC-X] IDs actually used."
     )
 
-    return llm.invoke(
+    return await llm.ainvoke(
         [
             SystemMessage(content=system_prompt),
             HumanMessage(content=f"Question: {question}\n\nEVIDENCE:\n{formatted_blocks}"),

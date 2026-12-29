@@ -1,21 +1,26 @@
 # backend/app/rag/qdrant_rag.py
 from collections import defaultdict
 from dataclasses import dataclass
+import logging
+
 from fastembed import SparseTextEmbedding, TextEmbedding
+from fastembed.common.model_description import ModelSource, PoolingType
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
-    Document,
     FieldCondition,
     Filter,
     MatchValue,
     PointStruct,
+    SparseVector,
     SparseVectorParams,
     VectorParams,
-    SparseVector
 )
+
 from app.core.config import settings
 from app.rag.chunker import PolicyChunk
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -28,22 +33,24 @@ class RetrievedEvidence:
     page_number: int
     text: str
     rrf_score: float
-    
-from fastembed import TextEmbedding
-from fastembed.common.model_description import ModelSource, PoolingType
+
 
 def _register_bge_m3() -> None:
+    """Register BAAI/bge-m3 with fastembed if it isn't already supported."""
     supported = {m["model"] for m in TextEmbedding.list_supported_models()}
-    if "BAAI/bge-m3" not in supported:
-        TextEmbedding.add_custom_model(
-            model="BAAI/bge-m3",
-            pooling=PoolingType.CLS,
-            normalization=True,
-            sources=ModelSource(hf="BAAI/bge-m3"),
-            dim=1024,
-            model_file="onnx/model.onnx",
-            additional_files=["onnx/model.onnx_data"],
-        )
+    if "BAAI/bge-m3" in supported:
+        return
+    logger.info("Registering BAAI/bge-m3 custom model with fastembed")
+    TextEmbedding.add_custom_model(
+        model="BAAI/bge-m3",
+        pooling=PoolingType.CLS,
+        normalization=True,
+        sources=ModelSource(hf="BAAI/bge-m3"),
+        dim=1024,
+        model_file="onnx/model.onnx",
+        additional_files=["onnx/model.onnx_data"],
+    )
+
 
 class QdrantHybridRAG:
     def __init__(
@@ -66,10 +73,10 @@ class QdrantHybridRAG:
         sample_vec = next(iter(self.dense_model.embed(["dimension probe"])))
         self.dense_dim = len(sample_vec)
 
-
     def ensure_collection(self) -> None:
         if self.client.collection_exists(self.collection_name):
             return
+        logger.info("Creating Qdrant collection '%s' (dim=%d)", self.collection_name, self.dense_dim)
         self.client.create_collection(
             collection_name=self.collection_name,
             vectors_config={
@@ -79,6 +86,13 @@ class QdrantHybridRAG:
                 "bm25": SparseVectorParams(),
             },
         )
+
+    def points_count(self) -> int:
+        try:
+            info = self.client.get_collection(self.collection_name)
+            return int(info.points_count or 0)
+        except Exception:
+            return 0
 
     def index_chunks(self, chunks: list[PolicyChunk], batch_size: int = 32) -> int:
         self.ensure_collection()
@@ -158,7 +172,6 @@ class QdrantHybridRAG:
             limit=candidate_k,
             with_payload=True,
         ).points
-
 
         scores: dict[str, float] = defaultdict(float)
         payload_by_id: dict[str, dict] = {}
