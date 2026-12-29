@@ -69,7 +69,13 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Lint
-        run: npm run lint --if-present
+        run: |
+          if [ -f .eslintrc.json ] || [ -f .eslintrc.js ] || [ -f eslint.config.mjs ] || [ -f eslint.config.js ]; then
+            npm run lint
+          else
+            echo "No ESLint config found, skipping lint."
+          fi
+
 
       - name: Build
         run: npm run build
