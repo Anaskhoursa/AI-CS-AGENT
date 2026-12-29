@@ -1,5 +1,9 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "atlas-support-backend"
+name = "cs-support-backend"
 version = "0.1.0"
 description = "Production AI Customer Support & Operations Agent (EN/FR/Darija)"
 requires-python = ">=3.11"
@@ -23,6 +27,7 @@ dependencies = [
     "pypdf>=5.1.0",
     "structlog>=24.4.0"
 ]
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",
@@ -31,3 +36,8 @@ dev = [
     "ruff>=0.7.0",
     "mypy>=1.13.0",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+exclude = ["data*", "tests*", "scripts*"]
