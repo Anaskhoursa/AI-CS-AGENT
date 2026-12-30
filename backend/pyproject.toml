@@ -52,4 +52,9 @@ ignore = [
   "E501",   # avoid failing on long prompt/log strings
   "UP042",  # keep (str, enum.Enum) for SQLAlchemy compatibility
 ]
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "."
+explicit_package_bases = true
+ignore_missing_imports = true
 
