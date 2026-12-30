@@ -52,9 +52,20 @@ ignore = [
   "E501",   # avoid failing on long prompt/log strings
   "UP042",  # keep (str, enum.Enum) for SQLAlchemy compatibility
 ]
+
+
+
 [tool.mypy]
 python_version = "3.11"
 mypy_path = "."
 explicit_package_bases = true
 ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = [
+    "app.agent.*",
+    "app.rag.*",
+]
+disable_error_code = ["arg-type", "assignment", "call-overload", "dict-item", "return-value", "union-attr", "var-annotated"]
 

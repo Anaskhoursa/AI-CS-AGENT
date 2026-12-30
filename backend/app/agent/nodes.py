@@ -63,11 +63,11 @@ def _reset_rag() -> None:
     _rag_instance = None
 
 
-def _run_rrf_rag(query: str, language: str, top_k: int = 4) -> tuple[str, list[dict]]:
+async def _run_rrf_rag(query: str, language: str, top_k: int = 4) -> tuple[str, list[dict]]:
     try:
         rag = get_rag()
         evidence = rag.hybrid_search_rrf(query=query, top_k=top_k)
-        cited = generate_cited_answer(question=query, evidence=evidence, language=language)
+        cited = await generate_cited_answer(question=query, evidence=evidence, language=language)
         citations_payload = [c.model_dump() for c in cited.citations]
         rag_summary = (
             f"has_sufficient_evidence={cited.has_sufficient_evidence}\n"

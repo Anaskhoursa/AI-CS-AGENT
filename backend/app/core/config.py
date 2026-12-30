@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     # Groq LLM
-    GROQ_API_KEY: str
+    GROQ_API_KEY: str = ''
     GROQ_MODEL_NAME: str = "openai/gpt-oss-120b"
 
     # Multilingual Embeddings (EN / FR / Darija)
