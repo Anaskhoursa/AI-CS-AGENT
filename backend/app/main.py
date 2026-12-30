@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +16,6 @@ from app.models.domain import Message, MessageSenderEnum
 from app.schemas.chat import ChatMessageOut, ConversationSummaryOut
 
 app = FastAPI(title="Atlas E-Commerce Support Agent API", version="0.6.0")
-from fastapi.middleware.cors import CORSMiddleware
 
 app.add_middleware(
     CORSMiddleware,
