@@ -49,7 +49,7 @@ async def generate_cited_answer(
 
     llm = ChatGroq(
         api_key=settings.GROQ_API_KEY,
-        model=settings.GROQ_MODEL_NAME,
+        model_name=settings.GROQ_MODEL_NAME,
         temperature=0.0,
     ).with_structured_output(GroundedRAGAnswer)
 

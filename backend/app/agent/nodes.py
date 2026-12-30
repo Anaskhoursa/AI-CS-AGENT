@@ -53,7 +53,7 @@ def get_rag() -> QdrantHybridRAG:
 def get_llm(temperature: float = 0.1) -> ChatGroq:
     return ChatGroq(
         api_key=settings.GROQ_API_KEY,
-        model=settings.GROQ_MODEL_NAME,
+        model_name=settings.GROQ_MODEL_NAME,
         temperature=temperature,
     )
 
@@ -201,7 +201,7 @@ async def greeting_smalltalk_node(state: AgentState) -> dict:
 async def general_info_node(state: AgentState) -> dict:
     lang = (state.get("intent_decision") or {}).get("language", "en")
     corr = _correlation_id(state)
-    rag_text, citations = _run_rrf_rag(state["message"], language=lang, top_k=4)
+    rag_text, citations = await _run_rrf_rag(state["message"], language=lang, top_k=4)
     async with AsyncSessionLocal() as session:
         try:
             await _write_audit_log(
@@ -231,7 +231,7 @@ async def order_tracking_node(state: AgentState) -> dict:
     order_code = (decision.get("order_code") or "").strip() or None
     corr = _correlation_id(state)
 
-    rag_text, citations = _run_rrf_rag(
+    rag_text, citations = await _run_rrf_rag(
         f"shipping delivery order tracking policy: {state['message']}",
         language=lang,
         top_k=3,
@@ -301,7 +301,7 @@ async def return_refund_request_node(state: AgentState) -> dict:
     order_code = (decision.get("order_code") or "").strip() or None
     corr = _correlation_id(state)
 
-    rag_text, citations = _run_rrf_rag(
+    rag_text, citations = await _run_rrf_rag(
         f"return refund eligibility conditions window policy: {state['message']}",
         language=lang,
         top_k=4,
@@ -463,7 +463,7 @@ async def product_complaint_node(state: AgentState) -> dict:
     order_code = (decision.get("order_code") or "").strip() or None
     corr = _correlation_id(state)
 
-    rag_text, citations = _run_rrf_rag(
+    rag_text, citations = await _run_rrf_rag(
         f"product complaint quality defect damage warranty policy: {state['message']}",
         language=lang,
         top_k=4,
