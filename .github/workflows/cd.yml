@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 env:
-  ACR_NAME: ${{ vars.ACR_NAME }}
-  RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+  ACR_NAME: ${{ secrets.ACR_NAME }}
+  RESOURCE_GROUP: ${{ secrets.RESOURCE_GROUP }}
 
 jobs:
   build-and-deploy:
